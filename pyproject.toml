@@ -1,0 +1,42 @@
+[project]
+name = "compras-peru"
+version = "1.0.0"
+description = "Pipeline analitico sobre las compras publicas del Peru: star schema en DuckDB, tests de calidad de datos y tablero de riesgo"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Arian Casas", email = "ariancasas1@gmail.com" }]
+keywords = ["data-engineering", "analytics", "duckdb", "peru", "open-data"]
+
+dependencies = [
+    "pandas>=2.0",
+    "duckdb>=1.0",
+    "openpyxl>=3.1",
+    "requests>=2.31",
+    "pyarrow>=14.0",
+]
+
+[project.optional-dependencies]
+dashboard = ["streamlit>=1.30", "altair>=5.0"]
+dev = ["pytest>=7.4", "ruff>=0.4"]
+
+[project.scripts]
+compras-peru = "compras_peru.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["ignore::DeprecationWarning"]

@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang='es'>
+<head>
+<meta charset='utf-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1'>
+<title>Compras publicas del Peru 2018-2026</title>
+<meta name='description' content='Analisis de las compras publicas del Peru sobre datos abiertos del portal CONOSCE: star schema en DuckDB, tests de calidad y tablero de riesgo.'>
+<style>
+:root {
+  --fondo: #ffffff; --texto: #16202c; --tenue: #5a6b7d; --linea: #e2e8f0;
+  --tarjeta: #f7f9fc; --acento: #2563eb; --alerta: #dc2626;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --fondo: #0f1620; --texto: #e6edf5; --tenue: #93a4b8; --linea: #26313f;
+    --tarjeta: #161f2b; --acento: #60a5fa; --alerta: #f87171;
+  }
+}
+:root[data-theme="dark"] {
+  --fondo: #0f1620; --texto: #e6edf5; --tenue: #93a4b8; --linea: #26313f;
+  --tarjeta: #161f2b; --acento: #60a5fa; --alerta: #f87171;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--fondo); color: var(--texto);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.6; font-size: 16px;
+}
+.envoltura { max-width: 860px; margin: 0 auto; padding: 48px 20px 80px; }
+h1 { font-size: 2rem; margin: 0 0 8px; letter-spacing: -0.02em; }
+h2 { font-size: 1.3rem; margin: 48px 0 12px; padding-top: 16px;
+     border-top: 1px solid var(--linea); }
+h3 { font-size: 1rem; margin: 28px 0 8px; color: var(--tenue); text-transform: uppercase;
+     letter-spacing: 0.06em; font-weight: 600; }
+p { margin: 0 0 14px; }
+.sub { color: var(--tenue); font-size: 0.95rem; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+        gap: 12px; margin: 28px 0; }
+.kpi { background: var(--tarjeta); border: 1px solid var(--linea);
+       border-radius: 10px; padding: 16px; }
+.kpi .valor { font-size: 1.6rem; font-weight: 650; letter-spacing: -0.02em; }
+.kpi .etq { color: var(--tenue); font-size: 0.82rem; text-transform: uppercase;
+            letter-spacing: 0.05em; }
+.tabla-scroll { overflow-x: auto; margin: 12px 0 20px; }
+table { border-collapse: collapse; width: 100%; font-size: 0.88rem; min-width: 460px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--linea); }
+th { color: var(--tenue); font-weight: 600; font-size: 0.78rem; text-transform: uppercase;
+     letter-spacing: 0.04em; }
+td:nth-child(n+3) { font-variant-numeric: tabular-nums; }
+.svg-lab { font-size: 12px; fill: var(--texto); }
+.svg-val { font-size: 11px; fill: var(--tenue); font-variant-numeric: tabular-nums; }
+.svg-eje { stroke: var(--linea); stroke-width: 1; }
+.vacio { color: var(--tenue); font-style: italic; }
+.nota { background: var(--tarjeta); border-left: 3px solid var(--acento);
+        border-radius: 0 8px 8px 0; padding: 14px 16px; margin: 20px 0; font-size: 0.92rem; }
+.nota.alerta { border-left-color: var(--alerta); }
+.nota strong { display: block; margin-bottom: 4px; }
+footer { margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--linea);
+         color: var(--tenue); font-size: 0.85rem; }
+code { background: var(--tarjeta); padding: 1px 5px; border-radius: 4px; font-size: 0.88em; }
+</style>
+</head>
+<body>
+<div class='envoltura'>
+<h1>Compras publicas del Peru</h1>
+<p class='sub'>Contratos suscritos entre 2018 y 2026 y registrados en SEACE. Fuente: portal CONOSCE del OECE (ex-OSCE). Generado el 2026-08-17.</p>
+<div class='kpis'>
+<div class='kpi'><div class='valor'>303,465</div><div class='etq'>Contratos</div></div>
+<div class='kpi'><div class='valor'>S/ 149.6 MM</div><div class='etq'>Monto adjudicado</div></div>
+<div class='kpi'><div class='valor'>2,787</div><div class='etq'>Entidades</div></div>
+<div class='kpi'><div class='valor'>37,293</div><div class='etq'>Proveedores</div></div>
+</div>
+<div class='nota alerta'><strong>El dato de origen no dice lo que parece</strong>El archivo publicado trae 717,438 filas, pero solo 303,465 contratos: el portal emite una fila por cada modificacion contractual (adicional, reduccion, prorroga) sin ninguna columna que lo indique. Sumar los montos sin colapsar ese grano reporta S/ 404.2 MM en vez de S/ 149.6 MM, un factor de 2.70x. El test de unicidad de grano del pipeline es lo que lo detecto.</div>
+<h2>Evolucion anual</h2>
+<svg viewBox='0 0 720 260' role='img' width='100%' height='260'><line x1='0' y1='210' x2='720' y2='210' class='svg-eje'/><rect x='16.0' y='164.3' width='48.0' height='45.7' rx='3' fill='#2563eb'/><text x='40.0' y='158.3' class='svg-val' text-anchor='middle'>6.8</text><text x='40.0' y='228' class='svg-lab' text-anchor='middle'>2018</text><rect x='96.0' y='75.8' width='48.0' height='134.2' rx='3' fill='#2563eb'/><text x='120.0' y='69.8' class='svg-val' text-anchor='middle'>20.0</text><text x='120.0' y='228' class='svg-lab' text-anchor='middle'>2019</text><rect x='176.0' y='30.0' width='48.0' height='180.0' rx='3' fill='#2563eb'/><text x='200.0' y='24.0' class='svg-val' text-anchor='middle'>26.9</text><text x='200.0' y='228' class='svg-lab' text-anchor='middle'>2020</text><rect x='256.0' y='105.9' width='48.0' height='104.1' rx='3' fill='#2563eb'/><text x='280.0' y='99.9' class='svg-val' text-anchor='middle'>15.6</text><text x='280.0' y='228' class='svg-lab' text-anchor='middle'>2021</text><rect x='336.0' y='81.8' width='48.0' height='128.2' rx='3' fill='#2563eb'/><text x='360.0' y='75.8' class='svg-val' text-anchor='middle'>19.2</text><text x='360.0' y='228' class='svg-lab' text-anchor='middle'>2022</text><rect x='416.0' y='72.3' width='48.0' height='137.7' rx='3' fill='#2563eb'/><text x='440.0' y='66.3' class='svg-val' text-anchor='middle'>20.6</text><text x='440.0' y='228' class='svg-lab' text-anchor='middle'>2023</text><rect x='496.0' y='63.1' width='48.0' height='146.9' rx='3' fill='#2563eb'/><text x='520.0' y='57.1' class='svg-val' text-anchor='middle'>21.9</text><text x='520.0' y='228' class='svg-lab' text-anchor='middle'>2024</text><rect x='576.0' y='90.1' width='48.0' height='119.9' rx='3' fill='#2563eb'/><text x='600.0' y='84.1' class='svg-val' text-anchor='middle'>17.9</text><text x='600.0' y='228' class='svg-lab' text-anchor='middle'>2025</text><rect x='656.0' y='205.7' width='48.0' height='4.3' rx='3' fill='#2563eb'/><text x='680.0' y='199.7' class='svg-val' text-anchor='middle'>0.6</text><text x='680.0' y='228' class='svg-lab' text-anchor='middle'>2026</text></svg>
+<p class='sub'>Monto adjudicado por anio, en miles de millones de soles.</p>
+<div class='nota alerta'><strong>La serie se rompe en 2021</strong>El numero de contratos cae de 150 072 en 2019 a 5 948 en 2021, pero la contratacion publica no se desplomo: cambio que se publica. Hasta 2020 el portal incluia compras menores (mediana de S/ 7 547 en 2019, con 121 459 contratos por debajo de 8 UIT); desde 2021 solo publica contratos derivados de procedimientos de seleccion (mediana de S/ 338 507, con 248 contratos bajo 8 UIT). Los montos totales son comparables entre anios; los conteos de contratos no lo son a traves de 2021.</div>
+<h2>Banderas rojas</h2>
+<p>Cada bandera es una condicion verificable sobre datos publicos. Ninguna prueba una irregularidad por si sola: son criterios para decidir que contrato revisar.</p>
+<svg viewBox='0 0 720 298' role='img' width='100%' height='298'><text x='0' y='16' class='svg-lab'>Cuatro o mas modificaciones</text><rect x='0' y='22' width='590.0' height='14' rx='3' fill='#dc2626'/><text x='598.0' y='34' class='svg-val'>59,242</text><text x='0' y='58' class='svg-lab'>Publicado 90+ dias despues</text><rect x='0' y='64' width='490.5' height='14' rx='3' fill='#dc2626'/><text x='498.5' y='76' class='svg-val'>49,252</text><text x='0' y='100' class='svg-lab'>Contratista sin RUC identificable</text><rect x='0' y='106' width='297.1' height='14' rx='3' fill='#dc2626'/><text x='305.1' y='118' class='svg-val'>29,832</text><text x='0' y='142' class='svg-lab'>Contrato resuelto o anulado</text><rect x='0' y='148' width='46.2' height='14' rx='3' fill='#dc2626'/><text x='54.2' y='160' class='svg-val'>4,642</text><text x='0' y='184' class='svg-lab'>Proveedor con penalidades previas</text><rect x='0' y='190' width='38.3' height='14' rx='3' fill='#dc2626'/><text x='46.3' y='202' class='svg-val'>3,850</text><text x='0' y='226' class='svg-lab'>Adicionales sobre 30%</text><rect x='0' y='232' width='26.4' height='14' rx='3' fill='#dc2626'/><text x='34.4' y='244' class='svg-val'>2,655</text><text x='0' y='268' class='svg-lab'>Proveedor inhabilitado ese dia</text><rect x='0' y='274' width='2.0' height='14' rx='3' fill='#dc2626'/><text x='10.0' y='286' class='svg-val'>6</text></svg>
+<h3>Contratos firmados con proveedor inhabilitado</h3>
+<p class='sub'>Cruce entre el registro de contratos y el de inhabilitaciones vigentes, comparando la fecha de suscripcion contra el periodo de la sancion. El portal publica ambos registros, pero nunca juntos.</p>
+<div class='tabla-scroll'><table><thead><tr><th>Fecha</th><th>Entidad</th><th>Proveedor</th><th>Objeto</th><th>Monto</th></tr></thead><tbody><tr><td>2022-10-14</td><td>BANCO DE LA NACION</td><td>GRUPO VICMER SECURITY SOCIEDAD ANONIMA</td><td>SERVICIO</td><td>S/ 5.7 M</td></tr><tr><td>2022-11-29</td><td>BANCO DE LA NACION</td><td>GRUPO VICMER SECURITY SOCIEDAD ANONIMA</td><td>SERVICIO</td><td>S/ 5.5 M</td></tr><tr><td>2022-11-25</td><td>BANCO DE LA NACION</td><td>GRUPO VICMER SECURITY SOCIEDAD ANONIMA</td><td>SERVICIO</td><td>S/ 4.9 M</td></tr><tr><td>2022-10-13</td><td>BANCO DE LA NACION</td><td>GRUPO VICMER SECURITY SOCIEDAD ANONIMA</td><td>SERVICIO</td><td>S/ 4.2 M</td></tr><tr><td>2022-10-20</td><td>BANCO DE LA NACION</td><td>GRUPO VICMER SECURITY SOCIEDAD ANONIMA</td><td>SERVICIO</td><td>S/ 2.5 M</td></tr><tr><td>2025-10-13</td><td>CENTRO NACIONAL DE ABASTECIMIENTO DE RECURSOS </td><td>SEVEN PHARMA SAC</td><td>BIEN</td><td>S/ 798,147</td></tr></tbody></table></div>
+<h2>Entidades por indice de riesgo</h2>
+<p>El indice combina cinco senales ponderadas y acotadas a 0-100. Se excluyen entidades con menos de 10 contratos, donde cualquier porcentaje salta al extremo.</p>
+<div class='tabla-scroll'><table><thead><tr><th>Entidad</th><th>Departamento</th><th>Indice</th><th>Contratos</th><th>Monto</th><th>Inhab.</th><th>Resueltos</th></tr></thead><tbody><tr><td>GOBIERNO REGIONAL DE LA LIBERTAD - COLEGIO M</td><td>LA LIBERTAD</td><td>43.8</td><td>32</td><td>S/ 3.7 M</td><td>0</td><td>2</td></tr><tr><td>MUNICIPALIDAD DISTRITAL DE NAPO</td><td>LORETO</td><td>38.6</td><td>10</td><td>S/ 7.5 M</td><td>0</td><td>1</td></tr><tr><td>ZONA REGISTRAL N° VII SEDE HUARAZ</td><td>ANCASH</td><td>35.7</td><td>26</td><td>S/ 11.4 M</td><td>0</td><td>0</td></tr><tr><td>SISTEMA METROPOLITANO DE LA SOLIDARIDAD</td><td>LIMA</td><td>35.0</td><td>24</td><td>S/ 16.5 M</td><td>0</td><td>1</td></tr><tr><td>ZONA REGISTRAL N° XIII SEDE TACNA</td><td>TACNA</td><td>34.4</td><td>30</td><td>S/ 6.9 M</td><td>0</td><td>1</td></tr><tr><td>UNIVERSIDAD NACIONAL INTERCULTURAL DE QUILLA</td><td>CUSCO</td><td>34.3</td><td>25</td><td>S/ 53.3 M</td><td>0</td><td>2</td></tr><tr><td>MUNICIPALIDAD DISTRITAL DE SAN JUAN BAUTISTA</td><td>AYACUCHO</td><td>34.1</td><td>46</td><td>S/ 31.9 M</td><td>0</td><td>4</td></tr><tr><td>MUNICIPALIDAD DISTRITAL DE DEAN VALDIVIA</td><td>AREQUIPA</td><td>34.0</td><td>23</td><td>S/ 16.4 M</td><td>0</td><td>2</td></tr><tr><td>GOBIERNO REGIONAL DE MADRE DE DIOS - PROYECT</td><td>MADRE DE DIOS</td><td>33.6</td><td>51</td><td>S/ 9.5 M</td><td>0</td><td>8</td></tr><tr><td>UNIVERSIDAD NACIONAL DE LA AMAZONIA PERUANA</td><td>LORETO</td><td>33.5</td><td>25</td><td>S/ 11.7 M</td><td>0</td><td>0</td></tr><tr><td>UNIVERSIDAD NACIONAL AUTONOMA DE HUANTA</td><td>AYACUCHO</td><td>32.6</td><td>23</td><td>S/ 40.8 M</td><td>0</td><td>2</td></tr><tr><td>ZONA REGISTRAL N° X SEDE CUSCO</td><td>CUSCO</td><td>32.6</td><td>44</td><td>S/ 22.9 M</td><td>0</td><td>2</td></tr></tbody></table></div>
+<h2>Concentracion de proveedores</h2>
+<p>Indice Herfindahl-Hirschman sobre lo adjudicado por cada entidad en un anio. Sobre 2500 se considera concentracion alta. Se listan solo entidades con 15 o mas contratos, donde el indice no es un artefacto de tener pocos casos.</p>
+<div class='tabla-scroll'><table><thead><tr><th>Entidad</th><th>Anio</th><th>HHI</th><th>Proveedores</th><th>Contratos</th><th>% del mayor</th><th>Principal</th></tr></thead><tbody><tr><td>GOBIERNO REGIONAL DE LIMA - RED DE SAL</td><td>2023</td><td>10,000</td><td>1</td><td>19</td><td>100.0%</td><td>INSTITUTO QUIMIOTERAPICO S A</td></tr><tr><td>EMPRESA DE GENERACION ELECTRICA DEL SU</td><td>2019</td><td>10,000</td><td>1</td><td>18</td><td>100.0%</td><td>WARTSILA PERU S.A.C.</td></tr><tr><td>MINISTERIO DE DESARROLLO AGRARIO Y RIE</td><td>2019</td><td>9,632</td><td>4</td><td>323</td><td>98.1%</td><td>RIMAC SEGUROS Y REASEGUROS</td></tr><tr><td>GOBIERNO REGIONAL DE CUSCO - DIRECCION</td><td>2023</td><td>9,612</td><td>10</td><td>16</td><td>98.0%</td><td>CONTRATISTA 587917</td></tr><tr><td>MUNICIPALIDAD PROVINCIAL DE MARISCAL N</td><td>2024</td><td>9,211</td><td>12</td><td>16</td><td>96.0%</td><td>CONTRATISTA 1617900</td></tr><tr><td>PETROLEOS DEL PERU S.A.</td><td>2022</td><td>9,170</td><td>29</td><td>36</td><td>95.8%</td><td>CONTRATISTA 20609041219</td></tr><tr><td>MUNICIPALIDAD PROVINCIAL DE PADRE ABAD</td><td>2024</td><td>9,160</td><td>15</td><td>16</td><td>95.7%</td><td>CONTRATISTA 1587773</td></tr><tr><td>GOBIERNO REGIONAL DE AYACUCHO SEDE CEN</td><td>2018</td><td>9,051</td><td>23</td><td>23</td><td>95.1%</td><td>CONTRATISTA 99000023937</td></tr><tr><td>PROYECTO ESPECIAL LEGADO</td><td>2018</td><td>9,040</td><td>16</td><td>22</td><td>95.1%</td><td>CONTRATISTA 20603376944</td></tr><tr><td>GOBIERNO REGIONAL DE AYACUCHO SEDE CEN</td><td>2024</td><td>9,037</td><td>17</td><td>19</td><td>95.0%</td><td>CONTRATISTA 1618373</td></tr></tbody></table></div>
+<h2>Distribucion geografica</h2>
+<svg viewBox='0 0 720 508' role='img' width='100%' height='508'><text x='0' y='16' class='svg-lab'>LIMA</text><rect x='0' y='22' width='590.0' height='14' rx='3' fill='#2563eb'/><text x='598.0' y='34' class='svg-val'>84.7 MM</text><text x='0' y='58' class='svg-lab'>PIURA</text><rect x='0' y='64' width='52.5' height='14' rx='3' fill='#2563eb'/><text x='60.5' y='76' class='svg-val'>7.5 MM</text><text x='0' y='100' class='svg-lab'>CAJAMARCA</text><rect x='0' y='106' width='38.5' height='14' rx='3' fill='#2563eb'/><text x='46.5' y='118' class='svg-val'>5.5 MM</text><text x='0' y='142' class='svg-lab'>AREQUIPA</text><rect x='0' y='148' width='34.1' height='14' rx='3' fill='#2563eb'/><text x='42.1' y='160' class='svg-val'>4.9 MM</text><text x='0' y='184' class='svg-lab'>LA LIBERTAD</text><rect x='0' y='190' width='33.4' height='14' rx='3' fill='#2563eb'/><text x='41.4' y='202' class='svg-val'>4.8 MM</text><text x='0' y='226' class='svg-lab'>JUNIN</text><rect x='0' y='232' width='29.8' height='14' rx='3' fill='#2563eb'/><text x='37.8' y='244' class='svg-val'>4.3 MM</text><text x='0' y='268' class='svg-lab'>ANCASH</text><rect x='0' y='274' width='28.2' height='14' rx='3' fill='#2563eb'/><text x='36.2' y='286' class='svg-val'>4.1 MM</text><text x='0' y='310' class='svg-lab'>LORETO</text><rect x='0' y='316' width='25.8' height='14' rx='3' fill='#2563eb'/><text x='33.8' y='328' class='svg-val'>3.7 MM</text><text x='0' y='352' class='svg-lab'>SAN MARTIN</text><rect x='0' y='358' width='22.5' height='14' rx='3' fill='#2563eb'/><text x='30.5' y='370' class='svg-val'>3.2 MM</text><text x='0' y='394' class='svg-lab'>ICA</text><rect x='0' y='400' width='20.7' height='14' rx='3' fill='#2563eb'/><text x='28.7' y='412' class='svg-val'>3.0 MM</text><text x='0' y='436' class='svg-lab'>CUSCO</text><rect x='0' y='442' width='20.3' height='14' rx='3' fill='#2563eb'/><text x='28.3' y='454' class='svg-val'>2.9 MM</text><text x='0' y='478' class='svg-lab'>CALLAO</text><rect x='0' y='484' width='15.8' height='14' rx='3' fill='#2563eb'/><text x='23.8' y='496' class='svg-val'>2.3 MM</text></svg>
+<p class='sub'>Monto adjudicado por departamento de la entidad, en miles de millones de soles.</p>
+<h3>Cuanto se queda en la region</h3>
+<svg viewBox='0 0 720 508' role='img' width='100%' height='508'><text x='0' y='16' class='svg-lab'>LIMA</text><rect x='0' y='22' width='590.0' height='14' rx='3' fill='#059669'/><text x='598.0' y='34' class='svg-val'>79.4%</text><text x='0' y='58' class='svg-lab'>SAN MARTIN</text><rect x='0' y='64' width='577.1' height='14' rx='3' fill='#059669'/><text x='585.1' y='76' class='svg-val'>77.6%</text><text x='0' y='100' class='svg-lab'>PUNO</text><rect x='0' y='106' width='567.8' height='14' rx='3' fill='#059669'/><text x='575.8' y='118' class='svg-val'>76.4%</text><text x='0' y='142' class='svg-lab'>APURIMAC</text><rect x='0' y='148' width='553.5' height='14' rx='3' fill='#059669'/><text x='561.5' y='160' class='svg-val'>74.5%</text><text x='0' y='184' class='svg-lab'>CUSCO</text><rect x='0' y='190' width='522.7' height='14' rx='3' fill='#059669'/><text x='530.7' y='202' class='svg-val'>70.3%</text><text x='0' y='226' class='svg-lab'>LORETO</text><rect x='0' y='232' width='521.4' height='14' rx='3' fill='#059669'/><text x='529.4' y='244' class='svg-val'>70.1%</text><text x='0' y='268' class='svg-lab'>CAJAMARCA</text><rect x='0' y='274' width='500.5' height='14' rx='3' fill='#059669'/><text x='508.5' y='286' class='svg-val'>67.3%</text><text x='0' y='310' class='svg-lab'>AREQUIPA</text><rect x='0' y='316' width='498.2' height='14' rx='3' fill='#059669'/><text x='506.2' y='328' class='svg-val'>67.0%</text><text x='0' y='352' class='svg-lab'>AYACUCHO</text><rect x='0' y='358' width='488.4' height='14' rx='3' fill='#059669'/><text x='496.4' y='370' class='svg-val'>65.7%</text><text x='0' y='394' class='svg-lab'>ANCASH</text><rect x='0' y='400' width='483.0' height='14' rx='3' fill='#059669'/><text x='491.0' y='412' class='svg-val'>65.0%</text><text x='0' y='436' class='svg-lab'>ICA</text><rect x='0' y='442' width='482.3' height='14' rx='3' fill='#059669'/><text x='490.3' y='454' class='svg-val'>64.9%</text><text x='0' y='478' class='svg-lab'>AMAZONAS</text><rect x='0' y='484' width='478.8' height='14' rx='3' fill='#059669'/><text x='486.8' y='496' class='svg-val'>64.4%</text></svg>
+<p class='sub'>Porcentaje de contratos adjudicados a un proveedor domiciliado en el mismo departamento que la entidad. Calculado solo sobre proveedores presentes en el padron del RNP, la unica fuente que publica su ubicacion.</p>
+<h2>Calidad de los datos</h2>
+<p>El pipeline corre reglas declarativas sobre el modelo antes de publicar nada. Un <strong>error</strong> significa que el modelo esta mal construido y detiene el proceso; un <strong>aviso</strong> significa que el dato de origen viene sucio, lo cual es informacion sobre el registro publico y no un fallo del pipeline.</p>
+<p class='sub'>29 de 35 reglas aprobadas, 0 errores.</p>
+<div class='tabla-scroll'><table><thead><tr><th>Aviso</th><th>Filas</th><th>Que significa</th></tr></thead><tbody><tr><td>contratista_sin_ruc</td><td>29,832</td><td>El diccionario oficial define 11 digitos, pero el portal publica otros largos</td></tr><tr><td>penalidad_sin_contrato</td><td>5,808</td><td>Penalidad cuyo codigo de contrato no cruza (cambio de formato hasta 2020)</td></tr><tr><td>publicacion_muy_tardia</td><td>689</td><td>Contratos publicados mas de un anio despues de firmarse</td></tr><tr><td>vigencia_invertida</td><td>409</td><td>La vigencia termina antes de empezar</td></tr><tr><td>monto_no_positivo</td><td>44</td><td>Contratos registrados con monto cero o negativo</td></tr><tr><td>entidad_sin_catalogar</td><td>1</td><td>Entidad que firma contratos pero no figura en el catalogo oficial</td></tr></tbody></table></div>
+<h2>Metodologia y limites</h2>
+<div class='nota'><strong>Que cubre este dataset</strong>Contratos derivados de procedimientos de seleccion publicados en SEACE. No incluye ordenes de compra directas bajo 8 UIT, que son la mayoria de operaciones del Estado aunque una fraccion menor del monto.</div>
+<div class='nota'><strong>Supuestos declarados</strong>Los montos en dolares y euros se convierten a soles con un tipo de cambio fijo de referencia: el portal publica la moneda del contrato pero no el tipo de cambio de la fecha de suscripcion. Las modificaciones se colapsan tomando el mayor valor observado como estado acumulado, porque el archivo no publica ni el orden ni la fecha de cada una. El objeto contractual se infiere del texto libre de la descripcion.</div>
+<div class='nota'><strong>Que no afirma</strong>Ninguna bandera prueba una irregularidad. Un contrato firmado con un proveedor inhabilitado puede responder a una sancion posterior aplicada con efecto retroactivo, o a un error de registro en cualquiera de los dos padrones. El objetivo es priorizar que revisar, no concluir.</div>
+<footer>Generado por <code>compras-peru</code>, un pipeline de datos abiertos. Los tests de calidad que respaldan estas cifras corren en cada build.</footer>
+</div>
+</body>
+</html>

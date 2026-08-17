@@ -1,0 +1,43 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  calidad:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Instalar dependencias
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Lint (ruff)
+        run: ruff check .
+
+      - name: Tests
+        run: pytest -q
+
+      # El pipeline completo no corre en CI: descargar 90 MB del portal del
+      # Estado en cada push seria lento y dependeria de que el portal responda.
+      # Los tests ya ejecutan todo el SQL contra datos sinteticos, incluidas las
+      # reglas de calidad, que es lo que de verdad puede romperse.
+      - name: Verificar que los marts publicados sigan leyendose
+        run: |
+          python -c "
+          from compras_peru.export import cargar_mart
+          for m in ('mart_resumen_anual', 'mart_riesgo_entidad', 'mart_departamento'):
+              df = cargar_mart(m)
+              assert len(df) > 0, m
+              print(f'{m}: {len(df)} filas, {len(df.columns)} columnas')
+          "

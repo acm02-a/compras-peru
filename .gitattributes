@@ -1,0 +1,9 @@
+# Los Parquet son binarios: sin esto git intenta normalizar saltos de linea
+# en Windows y los corrompe.
+*.parquet binary
+*.duckdb binary
+*.xlsx binary
+
+# El SQL es el corazon del proyecto: que GitHub lo cuente en las estadisticas
+# del lenguaje en vez de tratarlo como dato.
+*.sql linguist-detectable=true

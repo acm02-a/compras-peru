@@ -1,0 +1,25 @@
+# Datos crudos descargados del portal: se regeneran con `compras-peru fetch`
+data/raw/
+data/*.duckdb
+data/*.duckdb.wal
+
+# Los exports agregados SI se versionan (data/exports/*.parquet) para que el
+# dashboard y el reporte funcionen sin descargar nada.
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Sistema
+.DS_Store
+Thumbs.db
